@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proformador de Renovaciones y Portabilidad</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #2c364e; border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #3c466e; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    </style>
+</head>
+<body class="bg-[#161c2d] min-h-screen flex flex-col antialiased font-sans relative text-slate-200">
+    <!-- Toast de Confirmación -->
+    <div id="toast" class="hidden fixed top-6 left-1/2 -translate-x-1/2 bg-[#2d61f4] text-white text-[15px] font-bold py-3 px-8 rounded-full shadow-[0_4px_12px_rgba(45,97,244,0.4)] z-50 flex items-center gap-2 transition-opacity duration-300">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" class="text-yellow-300" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+        ¡Mensaje Copiado!
+    </div>
+
+    <!-- Modal de Mensajes -->
+    <div id="modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fade-in">
+        <div class="bg-[#161c2d] w-full max-w-4xl rounded-2xl border border-[#263045] shadow-2xl flex flex-col overflow-hidden max-h-[90vh]">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-[#263045] bg-[#0d121f]">
+                <h3 class="text-[17px] font-bold text-white flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" class="text-[#2d61f4]" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                    Mensajes Generados
+                </h3>
+                <button id="closeModalBtn" class="text-slate-400 hover:text-white transition-colors p-1 rounded-full hover:bg-[#263045]">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+            
+            <div class="p-5 flex flex-col md:flex-row gap-6 overflow-y-auto custom-scrollbar">
+                <div class="flex-1 flex flex-col gap-3">
+                    <h4 class="text-slate-300 text-sm font-semibold flex items-center gap-2">📝 Formato Detallado</h4>
+                    <textarea id="listaTextarea" class="w-full h-48 md:h-56 bg-[#0b0f19] text-[14px] text-slate-200 p-4 rounded-xl border border-[#2a3449] focus:border-[#3169f6] focus:ring-1 focus:ring-[#3169f6] outline-none resize-none custom-scrollbar"></textarea>
+                    <button id="copyListaBtn" class="w-full bg-[#2d61f4] hover:bg-[#234bd2] active:bg-[#1a3ba8] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg">
+                        Copiar Detalle
+                    </button>
+                </div>
+                <div class="w-full h-px md:w-px md:h-auto bg-[#263045]"></div>
+                <div class="flex-1 flex flex-col gap-3">
+                    <h4 class="text-slate-300 text-sm font-semibold flex items-center gap-2">💬 Formato Narrativa</h4>
+                    <textarea id="narrativaTextarea" class="w-full h-48 md:h-56 bg-[#0b0f19] text-[14px] text-slate-200 p-4 rounded-xl border border-[#2a3449] focus:border-[#3169f6] focus:ring-1 focus:ring-[#3169f6] outline-none resize-none custom-scrollbar"></textarea>
+                    <button id="copyNarrativaBtn" class="w-full bg-[#2d3266] hover:bg-[#3d4484] active:bg-[#1a2052] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-colors shadow-lg border border-[#3d4484]">
+                        Copiar Narrativa
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encabezado -->
+    <header class="flex items-center px-6 py-5 border-b border-[#263045] bg-[#0d121f] sticky top-0 z-10 shadow-sm">
+        <div class="flex items-center gap-3 w-full max-w-3xl mx-auto">
+            <div class="bg-[#2d61f4] rounded-lg p-2 shadow-sm flex items-center justify-center w-10 h-10">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="text-yellow-300" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            </div>
+            <h2 class="text-xl font-extrabold text-white tracking-wide">Proformador de Renovaciones y Portabilidad</h2>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-3xl mx-auto px-6 py-8 flex flex-col gap-6">
+        <!-- Tabs: Cuotas / Contado -->
+        <div class="flex p-1 bg-[#111726] border border-[#2a3449] rounded-xl shadow-sm">
+            <button id="btnCuotas" class="flex-1 py-3 text-[14px] font-bold rounded-lg bg-[#2d61f4] text-white shadow-md transition-all">CUOTAS</button>
+            <button id="btnContado" class="flex-1 py-3 text-[14px] font-bold rounded-lg text-slate-400 hover:text-white transition-all">AL CONTADO</button>
+        </div>
+
+        <!-- Tipo de Operación -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">🔄 Tipo de Operación</label>
+            <div class="relative flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl shadow-sm">
+                <select id="tipoOperacion" class="w-full bg-transparent text-[15px] text-white py-3 pl-3.5 pr-10 outline-none appearance-none cursor-pointer">
+                    <option value="Renovación en Cuotas" class="bg-[#171e31] text-white">Renovación en Cuotas</option>
+                    <option value="Portabilidad en Cuotas" class="bg-[#171e31] text-white">Portabilidad en Cuotas</option>
+                </select>
+                <div class="absolute right-3.5 pointer-events-none text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Equipo -->
+        <div class="flex flex-col gap-1.5 relative" id="equipoContainer">
+            <label class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">📱 Equipo</label>
+            <div class="relative flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl shadow-sm">
+                <input type="text" id="equipo" placeholder="Buscar equipo..." class="w-full bg-transparent text-[15px] text-white py-3 pl-3.5 pr-10 outline-none" autocomplete="off">
+                <div class="absolute right-3.5 text-slate-400" id="equipoChevron">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+            </div>
+            <div id="equipoDropdown" class="hidden absolute top-full left-0 right-0 mt-2 bg-[#171e31] border border-[#2a3449] rounded-xl shadow-xl z-50 max-h-56 overflow-y-auto custom-scrollbar"></div>
+        </div>
+
+        <!-- Monto -->
+        <div class="flex flex-col gap-1.5">
+            <label id="labelMontoEquipo" class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">💰 Inicial para Retirar</label>
+            <div class="flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl overflow-hidden shadow-sm">
+                <span class="pl-3.5 pr-1 text-[15px] font-semibold text-slate-300">S/</span>
+                <input type="number" step="0.01" id="montoEquipo" placeholder="0.00" class="w-full bg-transparent text-[15px] text-white py-3 pr-3.5 outline-none">
+            </div>
+        </div>
+
+        <!-- Plan -->
+        <div class="flex flex-col gap-1.5">
+            <label class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">📊 Plan</label>
+            <div class="relative flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl shadow-sm">
+                <select id="plan" class="w-full bg-transparent text-[15px] text-white py-3 pl-3.5 pr-10 outline-none appearance-none cursor-pointer">
+                    <option value="" disabled selected hidden class="bg-[#171e31] text-slate-400">Seleccionar Plan...</option>
+                </select>
+                <div class="absolute right-3.5 pointer-events-none text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cuota -->
+        <div id="containerCuota" class="flex flex-col gap-1.5">
+            <label class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">💳 Cuota Mensual del Equipo</label>
+            <div class="flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl overflow-hidden shadow-sm">
+                <span class="pl-3.5 pr-1 text-[15px] font-semibold text-slate-300">S/</span>
+                <input type="number" step="0.01" id="cuota" placeholder="0.00" class="w-full bg-transparent text-[15px] text-white py-3 pr-3.5 outline-none">
+            </div>
+        </div>
+
+        <!-- Plazo -->
+        <div class="flex flex-col gap-1.5">
+            <label id="labelPlazo" class="text-[13px] font-semibold text-slate-300 flex items-center gap-1.5 ml-1">💲 Financiamiento</label>
+            <div class="relative flex items-center w-full bg-[#111726] border border-[#2a3449] rounded-xl shadow-sm">
+                <select id="plazo" class="w-full bg-transparent text-[15px] text-white py-3 pl-3.5 pr-10 outline-none appearance-none cursor-pointer"></select>
+                <div class="absolute right-3.5 pointer-events-none text-slate-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total -->
+        <div class="mt-4 bg-[#2d3266] rounded-xl p-6 flex items-center justify-between border border-[#3d4484] shadow-inner">
+            <span class="text-[15px] font-bold text-white">Cargo Fijo Mensual:</span>
+            <span class="text-3xl font-black text-white" id="totalFijo">S/ 0.00</span>
+        </div>
+
+        <div class="mt-2 flex flex-col sm:flex-row gap-4">
+            <button id="generateBtn" class="flex-1 bg-[#2d61f4] hover:bg-[#234bd2] text-white font-bold py-4 rounded-xl text-lg transition-colors shadow-lg">Generar Mensaje</button>
+            <button id="clearBtn" class="w-full sm:w-auto bg-transparent border border-[#263045] text-slate-400 hover:text-white font-bold py-4 px-6 rounded-xl text-lg transition-colors">Limpiar Todo</button>
+        </div>
+    </main>
+
+    <script>
+        const equiposData = [
+            'Honor Magic 8 Lite 512GB 5G', 'Honor X5c Plus 256GB', 'Honor X6c 256GB', 'Honor X7d 256GB 5G', 'Honor X8c 256GB 5G',
+            'Motorola Moto Edge 60 512GB 5G', 'Motorola Moto G06 128GB', 'Motorola Moto G06 256GB', 'Oppo A6 Pro 256GB 5G',
+            'Samsung Galaxy A07 128GB', 'Samsung Galaxy A17 128GB 5G', 'Samsung Galaxy A26 128GB 5G', 'Samsung Galaxy A36 128GB 5G',
+            'Samsung Galaxy A37 256GB 5G', 'Samsung Galaxy A56 256GB 5G', 'Samsung Galaxy A57 256GB 5G', 'Xiaomi Redmi 15 256GB',
+            'Xiaomi Redmi Note 15 256GB 5G', 'Xiaomi Redmi Note 15 Pro 512GB 5G', 'Xiaomi Redmi Note 15 Pro Plus 512GB 5G', 'Apple iPhone 11 128GB'
+        ];
+
+        const planesData = [
+            'Max 49.90', 'Max 56.90', 'Max 60.90', 'Max Ilimitado 69.90', 'Max Ilimitado 79.90', 'Max Ilimitado 95.90'
+        ];
+
+        const elements = {
+            btnCuotas: document.getElementById('btnCuotas'),
+            btnContado: document.getElementById('btnContado'),
+            tipoOperacion: document.getElementById('tipoOperacion'),
+            labelMontoEquipo: document.getElementById('labelMontoEquipo'),
+            containerCuota: document.getElementById('containerCuota'),
+            labelPlazo: document.getElementById('labelPlazo'),
+            equipo: document.getElementById('equipo'),
+            equipoDropdown: document.getElementById('equipoDropdown'),
+            montoEquipo: document.getElementById('montoEquipo'),
+            plan: document.getElementById('plan'),
+            cuota: document.getElementById('cuota'),
+            plazo: document.getElementById('plazo'),
+            totalFijo: document.getElementById('totalFijo'),
+            modal: document.getElementById('modal'),
+            listaTextarea: document.getElementById('listaTextarea'),
+            narrativaTextarea: document.getElementById('narrativaTextarea')
+        };
+
+        let activeFlow = 'CUOTAS';
+
+        function formatMoney(val) {
+            return val.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+        }
+
+        function setFlow(flow) {
+            activeFlow = flow;
+            elements.montoEquipo.value = '';
+            elements.cuota.value = '';
+            
+            if (flow === 'CUOTAS') {
+                elements.btnCuotas.className = "flex-1 py-3 text-[14px] font-bold rounded-lg bg-[#2d61f4] text-white shadow-md transition-all";
+                elements.btnContado.className = "flex-1 py-3 text-[14px] font-bold rounded-lg text-slate-400 hover:text-white transition-all";
+                elements.tipoOperacion.innerHTML = `<option value="Renovación en Cuotas" class="bg-[#171e31] text-white">Renovación en Cuotas</option><option value="Portabilidad en Cuotas" class="bg-[#171e31] text-white">Portabilidad en Cuotas</option>`;
+                elements.labelMontoEquipo.innerText = "💰 Inicial para Retirar";
+                elements.containerCuota.classList.remove('hidden');
+                elements.labelPlazo.innerText = "💲 Financiamiento";
+                elements.plazo.innerHTML = `<option value="6 meses" class="bg-[#171e31] text-white">6 meses</option><option value="12 meses" class="bg-[#171e31] text-white">12 meses</option>`;
+            } else {
+                elements.btnContado.className = "flex-1 py-3 text-[14px] font-bold rounded-lg bg-[#2d61f4] text-white shadow-md transition-all";
+                elements.btnCuotas.className = "flex-1 py-3 text-[14px] font-bold rounded-lg text-slate-400 hover:text-white transition-all";
+                elements.tipoOperacion.innerHTML = `<option value="Renovación al Contado" class="bg-[#171e31] text-white">Renovación al Contado</option><option value="Portabilidad al Contado" class="bg-[#171e31] text-white">Portabilidad al Contado</option>`;
+                elements.labelMontoEquipo.innerText = "💰 Precio de Descuento Especial (contado)";
+                elements.containerCuota.classList.add('hidden');
+                elements.labelPlazo.innerText = "🗓️ Plazo de Acuerdo";
+                elements.plazo.innerHTML = `<option value="6 meses" class="bg-[#171e31] text-white">6 meses</option><option value="12 meses" class="bg-[#171e31] text-white">12 meses</option><option value="18 meses" class="bg-[#171e31] text-white" selected>18 meses</option>`;
+            }
+            calculateTotal();
+        }
+
+        function calculateTotal() {
+            let planCost = 0;
+            const match = elements.plan.value.match(/(\d+\.\d+)/);
+            if (match) planCost = parseFloat(match[1]);
+            const cuotaCost = activeFlow === 'CUOTAS' ? (parseFloat(elements.cuota.value) || 0) : 0;
+            const total = planCost + cuotaCost;
+            elements.totalFijo.textContent = `S/ ${formatMoney(total)}`;
+            return total;
+        }
+
+        /* Inicializar Planes */
+        planesData.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p; opt.textContent = p;
+            opt.className = "bg-[#171e31] text-white";
+            elements.plan.appendChild(opt);
+        });
+
+        /* Autocompletado */
+        elements.equipo.onfocus = () => {
+            elements.equipoDropdown.classList.remove('hidden');
+            renderEquipos(elements.equipo.value);
+        };
+        elements.equipo.oninput = (e) => renderEquipos(e.target.value);
+        function renderEquipos(filter) {
+            elements.equipoDropdown.innerHTML = '';
+            equiposData.filter(eq => eq.toLowerCase().includes(filter.toLowerCase())).forEach(eq => {
+                const d = document.createElement('div');
+                d.className = "px-4 py-3 text-white hover:bg-[#2d61f4] cursor-pointer border-b border-[#2a3449] last:border-0";
+                d.textContent = eq;
+                d.onclick = () => { elements.equipo.value = eq; elements.equipoDropdown.classList.add('hidden'); };
+                elements.equipoDropdown.appendChild(d);
+            });
+        }
+        document.addEventListener('mousedown', (e) => { if (!document.getElementById('equipoContainer').contains(e.target)) elements.equipoDropdown.classList.add('hidden'); });
+
+        elements.btnCuotas.onclick = () => setFlow('CUOTAS');
+        elements.btnContado.onclick = () => setFlow('CONTADO');
+        elements.plan.onchange = calculateTotal;
+        elements.cuota.oninput = calculateTotal;
+
+        document.getElementById('generateBtn').onclick = () => {
+            const op = elements.tipoOperacion.value;
+            const eq = elements.equipo.value || 'No Especificado';
+            const m = parseFloat(elements.montoEquipo.value) || 0;
+            const p = elements.plan.value || 'No Especificado';
+            const c = parseFloat(elements.cuota.value) || 0;
+            const plz = elements.plazo.value;
+            const total = calculateTotal();
+
+            if (activeFlow === 'CUOTAS') {
+                const iniText = m > 0 ? `con inicial de S/ ${formatMoney(m)}` : `sin inicial`;
+                elements.listaTextarea.value = `🔄 *Operación:* ${op}\n📱 *Equipo:* ${eq}\n💰 *Inicial para Retirar:* S/ ${formatMoney(m)}\n📊 *Plan:* ${p}\n💳 *Cuota del Equipo:* S/ ${formatMoney(c)} (${plz})\n\n🔵 *Cargo Fijo Total Mensual: S/ ${formatMoney(total)}*`;
+                elements.narrativaTextarea.value = `Para tu ${op.toLowerCase()}, el equipo ${eq} lo retiras ${iniText}, el plan sería de ${p} y la cuota del equipo de S/ ${formatMoney(c)}. En total, tu mensualidad será de S/ ${formatMoney(total)} fijos durante ${plz}.`;
+            } else {
+                elements.listaTextarea.value = `🔄 *Operación:* ${op}\n📱 *Equipo:* ${eq}\n💰 *Precio Especial (contado):* S/ ${formatMoney(m)}\n📊 *Plan:* ${p}\n🗓️ *Plazo de Acuerdo:* ${plz}`;
+                elements.narrativaTextarea.value = `Para tu ${op.toLowerCase()}, el precio especial del equipo es de S/ ${formatMoney(m)}, monto que deberás desembolsar al momento de la compra.\nLuego, solo pagarás el plan ${p} durante ${plz}.`;
+            }
+            elements.modal.classList.remove('hidden');
+        };
+
+        document.getElementById('clearBtn').onclick = () => { 
+            elements.equipo.value = ''; 
+            elements.plan.value = '';
+            setFlow(activeFlow); 
+        };
+        
+        document.getElementById('closeModalBtn').onclick = () => elements.modal.classList.add('hidden');
+        
+        function copy(id) {
+            const t = document.getElementById(id); t.select(); document.execCommand('copy');
+            const toast = document.getElementById('toast'); toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        }
+        document.getElementById('copyListaBtn').onclick = () => copy('listaTextarea');
+        document.getElementById('copyNarrativaBtn').onclick = () => copy('narrativaTextarea');
+        
+        setFlow('CUOTAS');
+    </script>
+</body>
+</html>
